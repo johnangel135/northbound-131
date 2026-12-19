@@ -1,5 +1,5 @@
-import { attachReminders } from './reminders.js'
-import { clock, relative, timetable, readFeed, combine } from './arrivals.js'
+import { attachReminders } from './reminders.js?v=5'
+import { clock, relative, timetable, readFeed, combine } from './arrivals.js?v=5'
 const el = (id) => document.getElementById(id)
 const prefsKey = 'northbound-131.v1'
 const store = () => {
