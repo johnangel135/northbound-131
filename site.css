@@ -316,16 +316,128 @@ h2 {
   font-size: 19px;
 }
 #departures {
-  margin-top: 12px;
-  padding: 12px 18px;
-  border-radius: 15px;
-  font-size: 15px;
-  color: var(--white);
-  background: var(--accent);
-  min-height: 48px;
+  padding: 0 2px;
+  margin: 0 0 12px;
+  min-height: 44px;
 }
-#departures:hover {
+#message {
+  margin: 12px 2px 0;
+}
+#alertsOpen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+.primary:hover {
   background: #00584f;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+#alertsOpen.watching {
+  background: #e1f3ee;
+  color: #075e53;
+}
+#watchResult {
+  margin: 14px 0 0;
+  background: #ffefb6;
+  padding: 14px;
+  border-radius: 14px;
+  font-weight: 650;
+}
+#watchInfo {
+  color: var(--quiet);
+  font-size: 14px;
+  margin-top: 10px;
+}
+#alertSetup .sheet {
+  display: block;
+  overflow: auto;
+}
+#alertSetup .sheet p {
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+#alertSetup #alertStop {
+  margin-top: 2px;
+}
+.modes,
+.durations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.modes {
+  padding: 4px;
+  border-radius: 15px;
+  background: #e5eef0;
+}
+.modes button {
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--quiet);
+  font-weight: 650;
+}
+.modes button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #0b343f22;
+}
+.durations label {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.durations select {
+  font-size: 16px;
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+  border: 1px solid #bacfd1;
+  padding: 10px;
+  border-radius: 11px;
+  background: white;
+}
+#alertSetup .setting select {
+  max-width: 68%;
+  min-width: 0;
+  font-size: 16px;
+}
+#alertSetup .setting {
+  font-size: 14px;
+}
+#alertSetup .sheet #alertLead,
+#alertSetup .sheet #alarmTime {
+  font-weight: 650;
+  color: var(--accent);
+}
+#alertSetup .sheet #alertLead {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#alertSetup .primary {
+  width: 100%;
+  margin-top: 6px;
+}
+#soundBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  min-height: 44px;
+  margin-bottom: 6px;
+}
+#soundBox input {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  accent-color: var(--accent);
 }
 footer {
   text-align: center;
@@ -371,6 +483,21 @@ dialog::backdrop {
   padding: 12px 10px;
   background: white;
 }
+.sheet select {
+  min-height: 44px;
+  font-size: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 10px 29px 10px 10px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
 .sheet input {
   margin: 16px 1px 8px;
 }
@@ -414,6 +541,14 @@ dialog::backdrop {
   outline-offset: -3px;
 }
 @media (max-width: 355px) {
+  #alertSetup .setting {
+    display: grid;
+    gap: 5px;
+  }
+  #alertSetup .setting select {
+    width: 100%;
+    max-width: none;
+  }
   main {
     padding-inline: 12px;
   }

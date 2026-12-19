@@ -7,11 +7,11 @@
     <meta name="apple-mobile-web-app-title" content="Northbound 131" />
     <meta
       name="description"
-      content="Find the next northbound Metro 131 from Burien to downtown Seattle. Choose a stop and plan your walk."
+      content="Find the next northbound Metro 131 from Burien to downtown Seattle. See estimates, set a leave alert or save a calendar reminder."
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'self'; connect-src 'self' https://api.transitous.org; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="./icon-192.png" />
@@ -40,6 +40,9 @@
       <symbol id="walk" viewBox="0 0 24 24">
         <circle cx="14" cy="4" r="2" />
         <path d="M6 12 8 9l4-1 4 4 4 1m-8-5-2 7 4 3 1 4m-5-7-2 4-4 2" />
+      </symbol>
+      <symbol id="bell" viewBox="0 0 24 24">
+        <path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 20a2.4 2.4 0 0 0 4 0" />
       </symbol>
       <symbol id="sync" viewBox="0 0 24 24">
         <path d="M21 5v6h-6M3 19v-6h6m11-3a8 8 0 0 0-14-4M4 14a8 8 0 0 0 14 4" />
@@ -94,16 +97,22 @@
               ><small id="details">All times are in Seattle time.</small>
             </div>
           </div>
+          <p id="watchResult" role="alert" hidden></p>
+          <button type="button" class="primary" id="alertsOpen" disabled aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#bell" /></svg
+            ><span id="alertButtonText">Set a leave alert</span>
+          </button>
+          <p id="watchInfo" role="status" hidden></p>
         </section>
+        <p id="message"></p>
         <a
           class="more"
           id="departures"
           href="https://tripplanner.kingcounty.gov/#/app/nextdepartures"
           rel="noopener noreferrer"
           target="_blank"
-          >Check live departures on Metro <span aria-hidden="true">↗</span></a
+          >Metro live departures <span aria-hidden="true">↗</span></a
         >
-        <p id="message"></p>
         <section id="later" aria-label="Later buses">
           <h2>Later buses</h2>
           <ol id="arrivals"></ol>
@@ -122,7 +131,10 @@
       <p>Transit scheduling, geographic, and real-time data provided by permission of King County</p>
       <p>
         Independent trip planner · Seattle time ·
-        <a href="https://github.com/johnangel135/northbound-131/issues">Contact</a>
+        <a href="https://transitous.org/sources/">Transitous sources</a> · ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ·
+        <a href="https://github.com/johnangel135/northbound-131/issues">Contact</a> ·
+        <a href="https://github.com/johnangel135/northbound-131#privacy">Privacy</a>
       </p>
     </footer>
     <dialog id="stops" aria-labelledby="choose">
@@ -141,6 +153,53 @@
           aria-label="Find a stop"
         />
         <div id="options"></div>
+      </div>
+    </dialog>
+    <dialog id="alertSetup" aria-labelledby="alertTitle">
+      <div class="sheet">
+        <div class="row">
+          <h2 id="alertTitle">Set a leave alert</h2>
+          <button class="round" data-close aria-label="Close alert setup">
+            <svg aria-hidden="true"><use href="#close" /></svg>
+          </button>
+        </div>
+        <p id="alertStop"></p>
+        <div class="modes" role="group" aria-label="Alert type">
+          <button id="tabLive" aria-pressed="true">On this page</button>
+          <button id="tabCalendar" aria-pressed="false">Calendar</button>
+        </div>
+        <div class="durations">
+          <label>Walk time<select id="alertWalk"></select></label>
+          <label>Extra time<select id="alertExtra"></select></label>
+        </div>
+        <p id="alertLead" aria-live="polite"></p>
+        <div id="liveForm">
+          <p>
+            Get one alert here for the next 131 you can catch, using its latest estimate. Vehicle
+            movement is unverified.
+          </p>
+          <p>
+            <strong>Keep this tab visible and your screen on.</strong> Use Calendar if you need a
+            reminder with the screen locked.
+          </p>
+          <label id="soundBox"
+            ><input type="checkbox" id="sound" />Play a chime at the start and at alert time</label
+          >
+          <button id="startWatch" class="primary">Watch for 75 minutes</button>
+        </div>
+        <div id="calendarForm" hidden>
+          <div class="setting">
+            <label for="calendarDay">Date</label
+            ><select id="calendarDay"></select>
+          </div>
+          <div class="setting">
+            <label for="calendarTrip">Scheduled bus</label
+            ><select id="calendarTrip"></select>
+          </div>
+          <p id="alarmTime" role="status"></p>
+          <p>One scheduled reminder in your calendar. It won’t update for delays or cancellations.</p>
+          <button id="download" class="primary">Download calendar reminder</button>
+        </div>
       </div>
     </dialog>
     <dialog id="prefs" aria-labelledby="configure">

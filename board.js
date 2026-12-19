@@ -1,4 +1,5 @@
-import { clock, relative, timetable, combine } from './arrivals.js'
+import { attachReminders } from './reminders.js'
+import { clock, relative, timetable, readFeed, combine } from './arrivals.js'
 const el = (id) => document.getElementById(id)
 const prefsKey = 'northbound-131.v1'
 const store = () => {
@@ -19,12 +20,23 @@ const keep = () => {
   } catch {}
 }
 const stopNames = new Map()
-const delayWindow = 20 * 60000
 const metroSearch = 'https://tripplanner.kingcounty.gov/#/app/nextdepartures'
 let directLink = false
 let table,
   scheduled = [],
+  updates = [],
+  fetchedAt = 0,
+  busy = false,
+  failed = false,
+  request,
   stop
+let lastRequest = 0
+const backoffs = [45000, 90000, 180000]
+let failures = 0,
+  nextRequest = 0
+const LIVE = true
+let reminders
+const delayWindow = 20 * 60000
 const text = (id, value) => {
   if (el(id).textContent !== value) el(id).textContent = value
 }
@@ -69,21 +81,38 @@ function select(number) {
   el('departures').href = directLink ? metroSearch + '/stoproutes/' + id : metroSearch
   text('stopName', stopNames.get(stop))
   text('stopCode', 'Stop ' + stop + ' · Northbound')
-
+  request?.abort()
+  request = undefined
+  updates = []
+  lastRequest = fetchedAt = failures = nextRequest = 0
+  busy = failed = false
   scheduled = timetable(table, stop, Date.now() - delayWindow)
   render()
+  refresh()
 }
 function render() {
   if (!table || !stop) return
   const now = Date.now()
+  const expired = !navigator.onLine || !fetchedAt || now < fetchedAt || now - fetchedAt >= 120000
   if (!scheduled.length || scheduled.at(-1).at <= now)
     scheduled = timetable(table, stop, now - delayWindow)
-  const earlier = scheduled.findLast((b) => b.at <= now && b.at > now - delayWindow)
-  const buses = combine(scheduled, [], now)
+  const buses = combine(scheduled, expired ? [] : updates, now)
   const bus = buses.find((b) => !b.cancelled)
-  const next = buses.filter((b) => b !== bus).slice(0, 3)
+  const next = bus ? buses.slice(buses.indexOf(bus) + 1, buses.indexOf(bus) + 4) : []
   const leave = bus?.at - (prefs.walk + prefs.extra) * 60000
-  text('status', navigator.onLine ? 'Route 131 · Seattle time' : 'Offline · Saved schedule')
+  el('refresh').disabled = busy || !navigator.onLine || now - lastRequest < 15000
+  text(
+    'status',
+    busy
+      ? 'Checking arrivals…'
+      : !navigator.onLine
+        ? 'Offline · Saved schedule'
+        : failed || !LIVE
+          ? 'Scheduled times only'
+          : expired
+            ? 'Checking service…'
+            : 'Updated ' + clock(fetchedAt) + ' · Seattle'
+  )
   text('label', bus?.eta ? 'Estimated arrival' : bus ? 'Next on the timetable' : 'No upcoming trips')
   text('indicator', bus?.eta ? 'Estimate' : bus ? 'Schedule' : 'Check Metro')
   el('indicator').classList.toggle('live', !!bus?.eta)
@@ -102,24 +131,32 @@ function render() {
     'leave',
     !bus
       ? 'Check for a service change'
-      : leave <= now
-        ? 'Planned walk time has passed'
+      : leave < now
+        ? bus.eta && bus.at - now > prefs.walk * 60000 + 30000
+          ? 'Less time to spare for this bus'
+          : 'Planned walk time has passed'
         : 'Plan to leave by ' + clock(leave)
   )
   text(
     'details',
     !bus ? 'See Metro for current service.' : prefs.walk + ' min walk + ' + prefs.extra + ' min extra'
   )
-  let note = 'Buses can run early or late. Choose 131 Downtown Seattle on Metro for updates.'
-  if (earlier)
-    note = 'For the earlier ' + clock(earlier.at) + ' trip, check 131 Downtown Seattle on Metro.'
-  if (!bus) note = 'No more trips in this timetable. Check Metro for current service.'
-  if (!directLink) note = 'Enter stop ' + stop + ' on Metro and choose 131 Downtown Seattle.'
-  if (!navigator.onLine)
-    note = bus
-      ? 'Offline. Times are from the saved timetable.'
-      : 'Offline. No more trips in this timetable.'
-  text('message', note)
+  const cancelled = buses[0]?.cancelled
+    ? 'Metro reports the ' + clock(buses[0].scheduled) + ' trip canceled or skipped. '
+    : ''
+  const previous = scheduled.findLast((b) => b.at <= now && b.at > now - delayWindow)
+  let explanation = 'Choose 131 Downtown Seattle on Metro for updates.'
+  if (previous && !bus?.eta)
+    explanation = 'For the earlier ' + clock(previous.at) + ' trip, check 131 Downtown Seattle on Metro.'
+  if (bus?.eta) explanation = 'This estimate can change. Vehicle movement is unverified.'
+  if (!bus) explanation = 'No more times in the timetable. Check Metro for current service.'
+  if (!directLink) explanation = 'Enter stop ' + stop + ' on Metro and choose 131 Downtown Seattle.'
+  if (failed || !navigator.onLine)
+    explanation = bus
+      ? 'Live estimates unavailable. Showing the saved timetable.'
+      : 'No upcoming trips in the saved timetable.'
+  text('message', cancelled + explanation)
+  reminders?.render(buses, now)
   el('departures').hidden = !navigator.onLine
   el('later').hidden = !next.length
   el('arrivals').replaceChildren(
@@ -135,7 +172,69 @@ function render() {
     })
   )
 }
+async function refresh() {
+  const now = Date.now()
+  if (!LIVE || !stop || busy || document.hidden || !navigator.onLine || now - lastRequest < 15000) return
+  const req = (request = new AbortController())
+  const timeout = setTimeout(() => req.abort(), 10000)
+  lastRequest = now
+  busy = true
+  render()
+  try {
+    const url = new URL('https://api.transitous.org/api/v1/stoptimes')
+    url.search = new URLSearchParams({
+      stopId: 'us-wa-Metro-Transit_' + stop,
+      n: '32',
+      radius: '0',
+      exactRadius: 'true',
+      withScheduledSkippedStops: 'true',
+    })
+    const res = await fetch(url, { signal: req.signal, credentials: 'omit', cache: 'no-store' })
+    if (!res.ok) throw Error('Schedule temporarily unavailable')
+    const data = await res.json()
+    const age = Number(res.headers.get('Age'))
+    if (Number.isFinite(age) && age >= 60) throw Error('Estimate is too old')
+    if (request !== req) return
+    updates = readFeed(data, stop)
+    fetchedAt = Date.now()
+    failures = 0
+    failed = false
+  } catch {
+    if (request !== req) return
+    updates = []
+    failed = true
+    failures = Math.min(failures + 1, 2)
+  } finally {
+    clearTimeout(timeout)
+    if (request === req) {
+      busy = false
+      nextRequest = Date.now() + (reminders?.watching() && !failures ? 30000 : backoffs[failures])
+      render()
+    }
+  }
+}
 function setUp() {
+  reminders = attachReminders({
+    board: () => ({
+      table,
+      stop,
+      name: stopNames.get(stop),
+      prefs,
+      updates,
+      checkedAt: fetchedAt,
+      failed,
+    }),
+    save: (walk, extra) => {
+      prefs.walk = walk
+      prefs.extra = extra
+      keep()
+    },
+    redraw: () => {
+      render()
+      if (reminders.watching() && (!fetchedAt || Date.now() - fetchedAt > 30000)) refresh()
+    },
+  })
+  el('alertsOpen').disabled = false
   el('search').oninput = showOptions
   el('picker').onclick = el('route').onclick = picker
   for (const button of document.querySelectorAll('[data-close]'))
@@ -163,14 +262,27 @@ function setUp() {
     el('prefs').close()
     render()
   }
-  el('refresh').hidden = true
-  const visible = () => {
-    if (!document.hidden) render()
+  el('refresh').onclick = refresh
+  el('refresh').hidden = !LIVE
+  function suspend() {
+    request?.abort()
+    request = undefined
+    busy = false
+    updates = []
+    fetchedAt = nextRequest = 0
+    render()
   }
-  document.addEventListener('visibilitychange', visible)
-  window.addEventListener('offline', visible)
-  window.addEventListener('online', visible)
-  setInterval(visible, 10000)
+  function resume() {
+    if (document.hidden) return
+    render()
+    if (Date.now() >= nextRequest) refresh()
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? suspend() : resume()))
+  window.addEventListener('pagehide', suspend)
+  window.addEventListener('pageshow', resume)
+  window.addEventListener('online', resume)
+  window.addEventListener('offline', suspend)
+  setInterval(resume, 5000)
 }
 async function start() {
   try {

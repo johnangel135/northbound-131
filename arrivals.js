@@ -16,6 +16,16 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 })
 const shortDay = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' })
+export function serviceDate(at) {
+  return new Date(day(at) * dayLength).toISOString().slice(0, 10)
+}
+export function serviceDayStart(iso) {
+  return toLocal(Date.parse(iso + 'T00:00:00Z'))
+}
+export function scheduledForDate(data, stop, iso) {
+  const start = serviceDayStart(iso)
+  return timetable(data, stop, start - 1000).filter((b) => serviceDate(b.at) === iso)
+}
 export const clock = (ms) => timeFormat.format(ms).replace(/\s+/g, ' ')
 function wallTime(ms) {
   const obj = Object.fromEntries(parts.formatToParts(ms).map(({ type, value }) => [type, value]))
@@ -88,7 +98,9 @@ export function readFeed(feed, stop) {
       trip.realTime === true &&
       !cancelled &&
       Number.isFinite(when) &&
-      (p.departureTimestampReason || p.arrivalTimestampReason) !== 'NO_RT_DATA'
+      ['PREDICTED', 'PROPAGATED', 'OBSERVED'].includes(
+        p.departureTimestampReason || p.arrivalTimestampReason
+      )
     rows.push({ scheduled, eta, cancelled, at: eta ? when : scheduled })
     seen.add(trip.tripId)
   }
