@@ -1,0 +1,14 @@
+{
+  "name": "Northbound 131",
+  "short_name": "131 Seattle",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fbfb",
+  "theme_color": "#d4ede8",
+  "icons": [
+    {"src":"./icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"./icon-512.png","type":"image/png","sizes":"512x512","purpose":"any maskable"}
+  ]
+}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#d4ede8" />
+    <meta name="apple-mobile-web-app-title" content="Northbound 131" />
+    <meta
+      name="description"
+      content="Find the next northbound Metro 131 from Burien to downtown Seattle. Choose a stop and plan your walk."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./site.css" />
+    <script type="module" src="./board.js"></script>
+    <title>Northbound 131 · Downtown Seattle</title>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="pointer" viewBox="0 0 24 24">
+        <path fill="currentColor" d="m21 3-7 18-4-8-8-3Z" />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M2 7h4m6 0h10M2 17h10m6 0h4" />
+        <circle cx="9" cy="7" r="3" />
+        <circle cx="15" cy="17" r="3" />
+      </symbol>
+      <symbol id="walk" viewBox="0 0 24 24">
+        <circle cx="14" cy="4" r="2" />
+        <path d="M6 12 8 9l4-1 4 4 4 1m-8-5-2 7 4 3 1 4m-5-7-2 4-4 2" />
+      </symbol>
+      <symbol id="sync" viewBox="0 0 24 24">
+        <path d="M21 5v6h-6M3 19v-6h6m11-3a8 8 0 0 0-14-4M4 14a8 8 0 0 0 14 4" />
+      </symbol>
+    </svg>
+    <div class="layout">
+      <header>
+        <div class="hero">
+          <img src="./seattle.svg" width="420" height="235" alt="" />
+          <div class="brand">
+            <strong
+              ><svg aria-hidden="true"><use href="#pointer" /></svg> Northbound</strong
+            >
+            <button id="preferences" class="round" aria-label="Walk settings">
+              <svg aria-hidden="true"><use href="#gear" /></svg>
+            </button>
+          </div>
+          <h1><span>131</span>Downtown<br />Seattle</h1>
+        </div>
+        <button id="picker" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#pin" /></svg
+          ><span
+            ><strong id="stopName">Choose your stop</strong
+            ><small id="stopCode">Route 131 northbound</small></span
+          ><svg aria-hidden="true"><use href="#chevron" /></svg>
+        </button>
+        <div class="desktop-detail">
+          <p>From Burien via Highland Park and Georgetown</p>
+          <button class="textbutton" id="route">
+            See all stops <svg aria-hidden="true"><use href="#chevron" /></svg>
+          </button>
+        </div>
+      </header>
+      <main>
+        <div class="topline">
+          <span id="status" role="status">Getting arrivals…</span>
+          <button id="refresh" class="round" aria-label="Refresh arrivals">
+            <svg aria-hidden="true"><use href="#sync" /></svg>
+          </button>
+        </div>
+        <section class="card" aria-label="Next arrival">
+          <div class="row">
+            <strong id="label">Next bus</strong><span class="badge" id="indicator">Checking</span>
+          </div>
+          <div class="row arrival">
+            <time id="next" aria-live="polite">—</time><span id="countdown"></span>
+          </div>
+          <div class="plan">
+            <svg aria-hidden="true"><use href="#walk" /></svg>
+            <div>
+              <strong id="leave">Plan your walk</strong
+              ><small id="details">All times are in Seattle time.</small>
+            </div>
+          </div>
+        </section>
+        <p id="message"></p>
+        <section id="later" aria-label="Later buses">
+          <h2>Later buses</h2>
+          <ol id="arrivals"></ol>
+        </section>
+        <a
+          class="more"
+          href="https://tripplanner.kingcounty.gov/#/app/nextdepartures"
+          rel="noopener noreferrer"
+          >Live departures on Metro <span aria-hidden="true">↗</span></a
+        >
+        <a
+          class="more"
+          id="official"
+          href="https://kingcounty.gov/en/dept/metro/routes-and-service/schedules-and-maps/schedule?route=131"
+          rel="noopener noreferrer"
+          >Metro schedule and alerts <span aria-hidden="true">↗</span></a
+        >
+      </main>
+    </div>
+    <footer>
+      <p>Transit scheduling, geographic, and real-time data provided by permission of King County</p>
+      <p>
+        Independent trip planner · Seattle time ·
+        <a href="https://github.com/johnangel135/northbound-131/issues">Contact</a>
+      </p>
+    </footer>
+    <dialog id="stops" aria-labelledby="choose">
+      <div class="sheet">
+        <div class="row">
+          <h2 id="choose">Choose a northbound stop</h2>
+          <button class="round" data-close aria-label="Close stops">
+            <svg aria-hidden="true"><use href="#close" /></svg>
+          </button>
+        </div>
+        <input
+          type="search"
+          id="search"
+          placeholder="Street name or stop number"
+          autocomplete="off"
+          aria-label="Find a stop"
+        />
+        <div id="options"></div>
+      </div>
+    </dialog>
+    <dialog id="prefs" aria-labelledby="configure">
+      <div class="sheet">
+        <div class="row">
+          <h2 id="configure">Plan your walk</h2>
+          <button class="round" data-close aria-label="Close settings">
+            <svg aria-hidden="true"><use href="#close" /></svg>
+          </button>
+        </div>
+        <p>Set how much time you need to reach your stop. These choices stay in this browser.</p>
+        <div class="setting">
+          <label for="walkTime">Walk time</label
+          ><select id="walkTime"></select>
+        </div>
+        <div class="setting">
+          <label for="extra">Extra time</label
+          ><select id="extra"></select>
+        </div>
+        <p class="summary" id="summary" aria-live="polite"></p>
+        <button id="save" class="primary">Save settings</button>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to use the stop selector and local timetable.</noscript>
+  </body>
+</html>
