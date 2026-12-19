@@ -179,15 +179,21 @@ async function start() {
     table = await response.json()
     table.stops.forEach(([id, name]) => stopNames.set(id, name))
     setUp()
-    // An optional private bookmark can select a stop. Its fragment never
-    // travels with the HTTP request to the site.
-    const number = new URLSearchParams(location.hash.slice(1)).get('stop')
-    if (stopNames.has(number)) {
-      prefs.stop = number
+    // The bookmark's fragment is local to the browser. A tab can receive
+    // another bookmark without a document reload, including while offline.
+    function openBookmark() {
+      const fragment = new URLSearchParams(location.hash.slice(1))
+      const code = fragment.get('stop')
+      if (fragment.has('stop')) history.replaceState(null, '', location.pathname)
+      if (!stopNames.has(code)) return
+      if (el('stops').open) el('stops').close()
+      prefs.stop = code
       keep()
-      history.replaceState(null, '', location.pathname)
+      if (stop !== code) select(code)
     }
-    select(stopNames.has(prefs.stop) ? prefs.stop : table.stops[0][0])
+    window.addEventListener('hashchange', openBookmark)
+    openBookmark()
+    if (!stop) select(stopNames.has(prefs.stop) ? prefs.stop : table.stops[0][0])
   } catch {
     text('status', 'Timetable unavailable')
     text('indicator', 'Offline')
