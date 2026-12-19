@@ -263,7 +263,7 @@ main {
   margin-top: 1px;
 }
 #message {
-  margin: 12px 2px 20px;
+  margin: 9px 2px 20px;
   font-size: 14px;
   color: var(--quiet);
 }
@@ -314,6 +314,18 @@ h2 {
 }
 .more span {
   font-size: 19px;
+}
+#departures {
+  margin-top: 12px;
+  padding: 12px 18px;
+  border-radius: 15px;
+  font-size: 15px;
+  color: var(--white);
+  background: var(--accent);
+  min-height: 48px;
+}
+#departures:hover {
+  background: #00584f;
 }
 footer {
   text-align: center;

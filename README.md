@@ -6,7 +6,7 @@ Choose a northbound stop by name or number to see upcoming trips toward downtown
 
 ## Times and data
 
-The timetable uses Pacific time, including Metro service exceptions. The current data covers December 17, 2026 through March 26, 2027. Scheduled arrivals do not confirm that a bus is moving. For predictions, use [Metro Next Departures](https://tripplanner.kingcounty.gov/#/app/nextdepartures) with the displayed stop number.
+The timetable uses Pacific time, including Metro service exceptions. The current data covers December 17, 2026 through March 26, 2027. Travel times can change. Tap **Check live departures on Metro** to open the selected stop in [Metro Next Departures](https://tripplanner.kingcounty.gov/#/app/nextdepartures). Choose **131 Downtown Seattle** if several routes serve the stop. If Metro has changed the link, use the number below the stop name to search.
 
 Transit scheduling, geographic, and real-time data provided by permission of King County
 

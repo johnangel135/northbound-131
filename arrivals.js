@@ -39,7 +39,7 @@ export function relative(at, now) {
   if (days === 1) return 'Tomorrow'
   if (days > 1) return shortDay.format(at)
   const left = Math.round((at - now) / 60000)
-  if (left <= 1) return 'Due soon'
+  if (left <= 1) return '< 2 min'
   if (left < 60) return 'in ' + left + ' min'
   return 'in ' + Math.floor(left / 60) + 'h' + (left % 60 ? ' ' + (left % 60) + 'm' : '')
 }

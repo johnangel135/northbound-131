@@ -1,6 +1,6 @@
 // Only cache this project. Never cache a live estimate or another Pages site.
 const prefix = 'northbound-131-board-'
-const version = prefix + 'v1'
+const version = prefix + 'v2'
 const base = self.registration.scope
 const assets = [
   './',

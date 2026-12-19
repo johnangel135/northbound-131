@@ -19,6 +19,9 @@ const keep = () => {
   } catch {}
 }
 const stopNames = new Map()
+const delayWindow = 20 * 60000
+const metroSearch = 'https://tripplanner.kingcounty.gov/#/app/nextdepartures'
+let directLink = false
 let table,
   scheduled = [],
   stop
@@ -61,23 +64,27 @@ function showOptions() {
 }
 function select(number) {
   stop = number
+  const id = table.departures?.[stop]
+  directLink = Number.isSafeInteger(id) && id > 0
+  el('departures').href = directLink ? metroSearch + '/stoproutes/' + id : metroSearch
   text('stopName', stopNames.get(stop))
   text('stopCode', 'Stop ' + stop + ' · Northbound')
 
-  scheduled = timetable(table, stop, Date.now())
+  scheduled = timetable(table, stop, Date.now() - delayWindow)
   render()
 }
 function render() {
   if (!table || !stop) return
   const now = Date.now()
-  if (!scheduled.length || scheduled.at(-1).at <= now) scheduled = timetable(table, stop, now)
+  if (!scheduled.length || scheduled.at(-1).at <= now)
+    scheduled = timetable(table, stop, now - delayWindow)
+  const earlier = scheduled.findLast((b) => b.at <= now && b.at > now - delayWindow)
   const buses = combine(scheduled, [], now)
   const bus = buses.find((b) => !b.cancelled)
   const next = buses.filter((b) => b !== bus).slice(0, 3)
-  const late = !bus || bus.at - now <= (prefs.walk * 60 + 30) * 1000
   const leave = bus?.at - (prefs.walk + prefs.extra) * 60000
-  text('status', navigator.onLine ? 'Seattle time · Scheduled service' : 'Offline · Saved schedule')
-  text('label', bus?.eta ? 'Estimated arrival' : bus ? 'Scheduled time' : 'No upcoming trips')
+  text('status', navigator.onLine ? 'Route 131 · Seattle time' : 'Offline · Saved schedule')
+  text('label', bus?.eta ? 'Estimated arrival' : bus ? 'Next on the timetable' : 'No upcoming trips')
   text('indicator', bus?.eta ? 'Estimate' : bus ? 'Schedule' : 'Check Metro')
   el('indicator').classList.toggle('live', !!bus?.eta)
   if (bus) {
@@ -95,24 +102,25 @@ function render() {
     'leave',
     !bus
       ? 'Check for a service change'
-      : late
-        ? 'Too close for your walk'
-        : leave <= now
-          ? 'Walk time is tight'
-          : 'Plan to leave by ' + clock(leave)
+      : leave <= now
+        ? 'Planned walk time has passed'
+        : 'Plan to leave by ' + clock(leave)
   )
   text(
     'details',
-    !bus ? 'Use the Metro link below.' : prefs.walk + ' min walk + ' + prefs.extra + ' min extra'
+    !bus ? 'See Metro for current service.' : prefs.walk + ' min walk + ' + prefs.extra + ' min extra'
   )
-  text(
-    'message',
-    !bus
-      ? 'No current times for this stop. Check Metro departures.'
-      : navigator.onLine
-        ? 'For a live update, open Metro departures and enter stop ' + stop + '.'
-        : 'Offline. Times are from the saved timetable.'
-  )
+  let note = 'Buses can run early or late. Choose 131 Downtown Seattle on Metro for updates.'
+  if (earlier)
+    note = 'For the earlier ' + clock(earlier.at) + ' trip, check 131 Downtown Seattle on Metro.'
+  if (!bus) note = 'No more trips in this timetable. Check Metro for current service.'
+  if (!directLink) note = 'Enter stop ' + stop + ' on Metro and choose 131 Downtown Seattle.'
+  if (!navigator.onLine)
+    note = bus
+      ? 'Offline. Times are from the saved timetable.'
+      : 'Offline. No more trips in this timetable.'
+  text('message', note)
+  el('departures').hidden = !navigator.onLine
   el('later').hidden = !next.length
   el('arrivals').replaceChildren(
     ...next.map((b) => {
