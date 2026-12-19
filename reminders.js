@@ -1,4 +1,4 @@
-import { clock, serviceDate, serviceDayStart, scheduledForDate } from './arrivals.js?v=5'
+import { clock, serviceDate, serviceDayStart, scheduledForDate } from './arrivals.js?v=6'
 
 const minute = 60000
 const windowLength = 75 * minute

@@ -13,7 +13,7 @@ Choose **Set a leave alert** and enter the walking time and extra minutes you ne
 
 ## Times and data
 
-Live predictions come from [Transitous](https://transitous.org/) when available. An estimate may change during a terminal hold. This website cannot verify that the bus has started moving. [Data sources](https://transitous.org/sources/) include © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). This is a noncommercial project using the [Transitous API](https://transitous.org/api/).
+Live predictions come from [Transitous](https://transitous.org/) when available. An estimate may change during a terminal hold. This website cannot verify that the bus has started moving. The feed can move to the next trip before a coach arrives. If you are already at the stop, check Metro for a recently scheduled bus. [Data sources](https://transitous.org/sources/) include © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). This is a noncommercial project using the [Transitous API](https://transitous.org/api/).
 
 The timetable uses Pacific time, including Metro service exceptions. The current data covers December 17, 2026 through March 26, 2027. Travel times can change. Tap **Metro live departures** to open the selected stop in [Metro Next Departures](https://tripplanner.kingcounty.gov/#/app/nextdepartures). Choose **131 Downtown Seattle** if several routes serve the stop. If Metro has changed the link, use the number below the stop name to search.
 

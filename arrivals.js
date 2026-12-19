@@ -109,6 +109,10 @@ export function readFeed(feed, stop) {
 export function combine(planned, updates, now) {
   const byTime = new Map(planned.map((b) => [Math.floor(b.scheduled / 60000), b]))
   // Metro GTFS has seconds, while public predictions can be minute-precision.
-  for (const b of updates) byTime.set(Math.floor(b.scheduled / 60000), b)
+  for (const b of updates) {
+    const slot = Math.floor(b.scheduled / 60000)
+    const scheduled = byTime.get(slot)?.scheduled ?? b.scheduled
+    byTime.set(slot, { ...b, scheduled, at: b.eta ? b.at : scheduled })
+  }
   return [...byTime.values()].filter((b) => b.at > now).sort((a, b) => a.at - b.at)
 }

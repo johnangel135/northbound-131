@@ -1,5 +1,5 @@
-import { attachReminders } from './reminders.js?v=5'
-import { clock, relative, timetable, readFeed, combine } from './arrivals.js?v=5'
+import { attachReminders } from './reminders.js?v=6'
+import { clock, relative, timetable, readFeed, combine } from './arrivals.js?v=6'
 const el = (id) => document.getElementById(id)
 const prefsKey = 'northbound-131.v1'
 const store = () => {
@@ -144,11 +144,27 @@ function render() {
   const cancelled = buses[0]?.cancelled
     ? 'Metro reports the ' + clock(buses[0].scheduled) + ' trip canceled or skipped. '
     : ''
-  const previous = scheduled.findLast((b) => b.at <= now && b.at > now - delayWindow)
+  // A minute-precision prediction may drop off the board before the coach
+  // reaches the stop. A later estimate does not prove the earlier bus passed.
+  const previous = scheduled.findLast(
+    (b) =>
+      Math.floor(b.at / 60000) <= Math.floor(now / 60000) &&
+      b.at > now - (bus?.eta ? 8 * 60000 : delayWindow)
+  )
+  const pending =
+    previous &&
+    (buses.some((b) => b.scheduled === previous.at) ||
+      (!expired &&
+        updates.some(
+          (b) => b.cancelled && Math.floor(b.scheduled / 60000) === Math.floor(previous.at / 60000)
+        )))
   let explanation = 'Choose 131 Downtown Seattle on Metro for updates.'
-  if (previous && !bus?.eta)
-    explanation = 'For the earlier ' + clock(previous.at) + ' trip, check 131 Downtown Seattle on Metro.'
   if (bus?.eta) explanation = 'This estimate can change. Vehicle movement is unverified.'
+  if (previous && !pending)
+    explanation =
+      'Check Metro for the ' +
+      clock(previous.at) +
+      ' trip. We can’t confirm whether it has passed this stop.'
   if (!bus) explanation = 'No more times in the timetable. Check Metro for current service.'
   if (!directLink) explanation = 'Enter stop ' + stop + ' on Metro and choose 131 Downtown Seattle.'
   if (failed || !navigator.onLine)
